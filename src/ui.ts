@@ -1632,6 +1632,26 @@ export function renderDashboardHtml(): string {
       return '<span class="badge badge-rose">' + pct.toFixed(1) + '% Available</span>';
     }
 
+    function getModelSubCardStyle(weeklyPct, isExhausted, brandType) {
+      if (isExhausted || weeklyPct <= 0) {
+        return 'background: rgba(30, 14, 20, 0.78); border: 1.5px solid #f43f5e; box-shadow: 0 0 15px rgba(244, 63, 94, 0.25); border-radius: 12px; padding: 16px; transition: all 0.3s ease;';
+      }
+      if (weeklyPct <= 15) {
+        return 'background: rgba(28, 16, 22, 0.75); border: 1.5px solid #fb7185; box-shadow: 0 0 12px rgba(251, 113, 133, 0.20); border-radius: 12px; padding: 16px; transition: all 0.3s ease;';
+      }
+      if (weeklyPct <= 35) {
+        return 'background: rgba(26, 18, 18, 0.72); border: 1.5px solid #fb923c; box-shadow: 0 0 10px rgba(251, 146, 60, 0.16); border-radius: 12px; padding: 16px; transition: all 0.3s ease;';
+      }
+      if (weeklyPct <= 60) {
+        return 'background: rgba(22, 20, 20, 0.70); border: 1.5px solid #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.14); border-radius: 12px; padding: 16px; transition: all 0.3s ease;';
+      }
+      if (weeklyPct <= 85) {
+        return 'background: rgba(14, 20, 20, 0.70); border: 1px solid rgba(42, 245, 39, 0.45); box-shadow: 0 0 8px rgba(42, 245, 39, 0.10); border-radius: 12px; padding: 16px; transition: all 0.3s ease;';
+      }
+      var brandBorder = brandType === "google" ? "rgba(56, 189, 248, 0.22)" : "rgba(42, 245, 39, 0.22)";
+      return 'background: rgba(14, 18, 24, 0.70); border: 1px solid ' + brandBorder + '; border-radius: 12px; padding: 16px; transition: all 0.3s ease;';
+    }
+
     function renderQuotaRow(label, pct, description, resetSec, isExhausted, tokenInfo, resetIso) {
       pct = Math.min(100, Math.max(0, pct));
       var pctDisplay = (pct % 1 === 0) ? pct.toFixed(0) : pct.toFixed(1);
@@ -1768,7 +1788,25 @@ export function renderDashboardHtml(): string {
           if (foundG && foundA) break;
         }
       }
-      list.innerHTML = accounts.map(function(a) {
+      var sortedAccounts = accounts.slice().sort(function(a, b) {
+        function getAccountWeeklyScore(acc) {
+          var cQ = acc.claudeQuota || {};
+          var gQ = acc.geminiQuota || {};
+          var isCEx = (typeof cQ.weeklyPercentage === "number" && cQ.weeklyPercentage <= 0) || cQ.resetSeconds > 86400 || ((cQ.weeklyResetSeconds || 0) > 86400 && typeof cQ.weeklyPercentage === "number" && cQ.weeklyPercentage <= 0);
+          var isGEx = (typeof gQ.weeklyPercentage === "number" && gQ.weeklyPercentage <= 0) || gQ.resetSeconds > 86400 || ((gQ.weeklyResetSeconds || 0) > 86400 && typeof gQ.weeklyPercentage === "number" && gQ.weeklyPercentage <= 0);
+          var cWeekly = isCEx ? 0 : (typeof cQ.weeklyPercentage === "number" ? cQ.weeklyPercentage : 100);
+          var gWeekly = isGEx ? 0 : (typeof gQ.weeklyPercentage === "number" ? gQ.weeklyPercentage : 100);
+
+          var isCDown = acc.status === "rate_limited" || isCEx;
+          var c5h = isCDown ? 0 : (typeof cQ.remainingPercentage === "number" ? cQ.remainingPercentage : 100);
+          var g5h = isGEx ? 0 : (typeof gQ.remainingPercentage === "number" ? gQ.remainingPercentage : 100);
+
+          return (cWeekly + gWeekly) + (c5h + g5h) / 1000;
+        }
+        return getAccountWeeklyScore(b) - getAccountWeeklyScore(a);
+      });
+
+      list.innerHTML = sortedAccounts.map(function(a) {
         var isCooldown = a.status === "rate_limited";
         var r5h = a.requests5h || 0;
         var t5h = (a.tokens5h || 0).toLocaleString();
@@ -1848,29 +1886,37 @@ export function renderDashboardHtml(): string {
           }
         }
 
-        var isAccountExhausted = isClaudeWeeklyExhausted || isGeminiWeeklyExhausted || isClaude5hExhausted || isGemini5hExhausted || isCooldown;
+        var isClaudeDead = isClaudeWeeklyExhausted || isClaude5hExhausted || isCooldown;
+        var isGeminiDead = isGeminiWeeklyExhausted || isGemini5hExhausted;
+        var isBothExhausted = isClaudeDead && isGeminiDead;
 
         var statusBadge = '<span class="badge badge-celadon">🟢 Active (Ready)</span>';
-        if (isClaudeWeeklyExhausted || isGeminiWeeklyExhausted) {
-          statusBadge = '<span class="badge badge-rose" style="border: 1px solid #f43f5e; box-shadow: 0 0 8px rgba(244,63,94,0.4);">⛔ Weekly Capped</span>';
-        } else if (isCooldown || isClaude5hExhausted || isGemini5hExhausted) {
-          statusBadge = '<span class="badge badge-amber" style="border: 1px solid #f59e0b; box-shadow: 0 0 8px rgba(245,158,11,0.3);">⏳ Rate Limited (5h)</span>';
+        if (isBothExhausted) {
+          statusBadge = '<span class="badge badge-rose" style="border: 1px solid #f43f5e; box-shadow: 0 0 8px rgba(244,63,94,0.4);">⛔ Fully Exhausted</span>';
+        } else if (isClaudeDead && !isGeminiDead) {
+          statusBadge = '<span class="badge badge-amber" style="border: 1px solid #f59e0b; box-shadow: 0 0 8px rgba(245,158,11,0.3);">🟡 Claude Capped (Gemini Ready)</span>';
+        } else if (!isClaudeDead && isGeminiDead) {
+          statusBadge = '<span class="badge badge-amber" style="border: 1px solid #38bdf8; box-shadow: 0 0 8px rgba(56,189,248,0.3); color:#38bdf8 !important;">🟡 Gemini Capped (Claude Ready)</span>';
+        } else if (isClaudeWeeklyExhausted || isGeminiWeeklyExhausted) {
+          statusBadge = '<span class="badge badge-amber" style="border: 1px solid #f59e0b;">⏳ Weekly Partial</span>';
         }
 
-        var cardStyle = isAccountExhausted
+        var cardStyle = isBothExhausted
           ? 'background: rgba(22, 14, 19, 0.85); border: 2px solid #f43f5e; border-top: 2px solid #fb7185; box-shadow: 0 0 20px rgba(244, 63, 94, 0.25), inset 0 0 15px rgba(244, 63, 94, 0.06); border-radius: 14px; padding: 18px; margin-bottom: 14px; transition: all 0.3s ease;'
           : 'background: rgba(13, 17, 24, 0.7); border: 1px solid var(--card-border); border-top: 1px solid var(--card-border-highlight); border-radius: 14px; padding: 18px; margin-bottom: 14px; transition: all 0.3s ease;';
 
-        var avatarStyle = isAccountExhausted
+        var avatarStyle = isBothExhausted
           ? 'width:36px; height:36px; border-radius:10px; background: rgba(244, 63, 94, 0.15); border: 1.5px solid rgba(244, 63, 94, 0.6); display:flex; align-items:center; justify-content:center; font-size:18px;'
-          : 'width:36px; height:36px; border-radius:10px; background: rgba(45,212,191,0.08); border: 1px solid var(--celadon-border); display:flex; align-items:center; justify-content:center; font-size:18px;';
+          : (isClaudeDead || isGeminiDead)
+            ? 'width:36px; height:36px; border-radius:10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.5); display:flex; align-items:center; justify-content:center; font-size:18px;'
+            : 'width:36px; height:36px; border-radius:10px; background: rgba(45,212,191,0.08); border: 1px solid var(--celadon-border); display:flex; align-items:center; justify-content:center; font-size:18px;';
 
         return [
           '<div style="' + cardStyle + '">',
             '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom: 14px;">',
               '<div style="display:flex; align-items:center; gap:12px;">',
                 '<div style="' + avatarStyle + '">',
-                  (isClaudeWeeklyExhausted || isGeminiWeeklyExhausted ? "⛔" : (isCooldown || isClaude5hExhausted || isGemini5hExhausted ? "⏳" : "🟢")),
+                  (isBothExhausted ? "⛔" : ((isClaudeDead || isGeminiDead) ? "🟡" : "🟢")),
                 '</div>',
                 '<div>',
                   '<div style="font-weight:700; font-size:14px; color:var(--slate-50);">' + escapeHtml(a.email) + '</div>',
@@ -1888,7 +1934,7 @@ export function renderDashboardHtml(): string {
             '<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 12px;">',
 
               '<!-- GEMINI MODELS CARD -->',
-              '<div style="background: rgba(14, 18, 24, 0.7); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 12px; padding: 16px;">',
+              '<div style="' + getModelSubCardStyle(geminiWeeklyPct, isGeminiWeeklyExhausted, "google") + '">',
                 '<div style="font-size: 13px; font-weight: 700; color: #ffffff; display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">',
                   '<div style="display:flex; align-items:center; gap:6px;">',
                     '<span>Gemini Models</span>',
@@ -1901,7 +1947,7 @@ export function renderDashboardHtml(): string {
               '</div>',
 
               '<!-- CLAUDE AND GPT MODELS CARD -->',
-              '<div style="background: rgba(14, 18, 24, 0.7); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 12px; padding: 16px;">',
+              '<div style="' + getModelSubCardStyle(claudeWeeklyPct, isClaudeWeeklyExhausted, "anthropic") + '">',
                 '<div style="font-size: 13px; font-weight: 700; color: #ffffff; display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">',
                   '<div style="display:flex; align-items:center; gap:6px;">',
                     '<span>Claude and GPT models</span>',
