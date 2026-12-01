@@ -112,6 +112,10 @@ export function renderDashboardHtml(): string {
       letter-spacing: 0.8px;
     }
     .header-actions { display: flex; align-items: center; gap: 10px; }
+    @media (max-width: 700px) {
+      header { flex-wrap: wrap; gap: 16px; }
+      .header-actions { flex-wrap: wrap; max-width: 100%; }
+    }
 
     /* BUTTONS */
     .btn {
@@ -510,15 +514,15 @@ export function renderDashboardHtml(): string {
         <div>
           <div style="font-size: 17px; font-weight: 800; color: #fff; letter-spacing: -0.3px; display: flex; align-items: center; gap: 10px;">
             Centrum Wydolności i Werdykt Floty (Capacity Sizing & Decision)
-            <span id="verdictBadge" class="badge badge-celadon" style="font-size: 11px; padding: 3px 10px;">🟢 Pełna Wydolność</span>
+            <span id="verdictBadge" class="badge badge-celadon" style="font-size: 11px; padding: 3px 10px;">🟡 Ładowanie</span>
           </div>
           <div style="font-size: 12px; color: var(--slate-400); margin-top: 2px;">
-            Weryfikacja: Czy obecne konta wystarczą na Twoje tempo kodowania, czy potrzebujesz dodać więcej?
+            Stan kont i rzeczywiste odczyty limitów Google.
           </div>
         </div>
       </div>
       <div id="fleetHealthBadge" style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 8px; background: rgba(42, 245, 39, 0.08); border: 1px solid rgba(42, 245, 39, 0.25); font-size: 12px; font-weight: 700; color: #2AF527;">
-        🟢 <span id="fleetActiveCountLabel">14/14 kont aktywnych</span>
+        🟢 <span id="fleetActiveCountLabel">— kont aktywnych</span>
       </div>
     </div>
 
@@ -527,14 +531,14 @@ export function renderDashboardHtml(): string {
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div style="flex: 1; min-width: 280px;">
           <div id="verdictHeadline" style="font-size: 18px; font-weight: 900; color: #f59e0b; letter-spacing: -0.3px;">
-            🟡 UWAGA: MOCNO OBCIĄŻONA FLOTA (Claude: realnie 5 z 14 kont)
+            Ładowanie danych floty...
           </div>
           <div id="verdictDescription" style="font-size: 13px; color: var(--slate-200); margin-top: 6px; line-height: 1.5;">
             Ładowanie statusu floty...
           </div>
         </div>
         <div id="verdictActionChip" style="padding: 8px 16px; border-radius: 8px; background: rgba(42, 245, 39, 0.18); border: 1px solid #2AF527; font-size: 12px; font-weight: 800; color: #fff; letter-spacing: 0.3px; white-space: nowrap;">
-          ✅ BRAK POTRZEBY DODAWANIA KONT
+          OCZEKIWANIE NA DANE
         </div>
       </div>
     </div>
@@ -547,17 +551,15 @@ export function renderDashboardHtml(): string {
           Realna Pojemność Tygodniowa Floty
         </div>
         <div style="display: flex; align-items: baseline; gap: 8px;">
-          <span id="sizingTotalAccounts" style="font-size: 30px; font-weight: 900; color: #fff; font-family: 'JetBrains Mono', monospace;">14</span>
+          <span id="sizingTotalAccounts" style="font-size: 30px; font-weight: 900; color: #fff; font-family: 'JetBrains Mono', monospace;">—</span>
           <span style="font-size: 12.5px; color: var(--slate-400);">podpiętych kont Google</span>
         </div>
         <div style="margin-top: 8px; font-size: 12px; color: var(--slate-300); line-height: 1.65;">
-          • Moc Claude: <strong id="claudeMocLabel" style="color:#f59e0b; font-family:'JetBrains Mono',monospace;">~5.0 pełnych kont (35.6%)</strong><br>
-          • Moc Gemini: <strong id="geminiMocLabel" style="color:#38bdf8; font-family:'JetBrains Mono',monospace;">~7.7 pełnych kont (55.1%)</strong><br>
-          • Stan krytyczny (≤10%): <strong id="critCountLabel" style="color:#f43f5e; font-family:'JetBrains Mono',monospace;">4 konta</strong> czekają na reset
+          • Moc Gemini: <strong id="geminiMocLabel" style="color:#38bdf8; font-family:'JetBrains Mono',monospace;">—</strong><br>
+          • Stan krytyczny (≤10%): <strong id="critCountLabel" style="color:#f43f5e; font-family:'JetBrains Mono',monospace;">—</strong> wskazań limitów
         </div>
         <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
-          <span class="badge badge-slate" id="claudeRunwayBadge" style="font-size: 10.5px; padding: 2px 8px; border-color: rgba(245,158,11,0.4); color: #f59e0b !important;">Claude: ~5.0/14 kont</span>
-          <span class="badge badge-slate" id="geminiRunwayBadge" style="font-size: 10.5px; padding: 2px 8px; border-color: rgba(56,189,248,0.4); color: #38bdf8 !important;">Gemini: ~7.7/14 kont</span>
+          <span class="badge badge-slate" id="geminiRunwayBadge" style="font-size: 10.5px; padding: 2px 8px; border-color: rgba(56,189,248,0.4); color: #38bdf8 !important;">Gemini: —</span>
         </div>
       </div>
 
@@ -577,9 +579,7 @@ export function renderDashboardHtml(): string {
             Harmonogram Odnawiania Kont (Fale Regeneracji):
           </div>
           <div id="resetWavesDetail" style="font-size: 11.5px; color: var(--slate-300); font-family: 'JetBrains Mono', monospace; line-height: 1.55;">
-            • Za <strong>2.7–3.2 dni:</strong> +3 konta zregenerują się do 100%<br>
-            • Za <strong>3.7–3.8 dni:</strong> +4 konta zregenerują się do 100%<br>
-            • Za <strong>4.9–7.0 dni:</strong> +7 kont zregeneruje się do 100%
+            Ładowanie danych o resetach...
           </div>
         </div>
       </div>
@@ -594,9 +594,35 @@ export function renderDashboardHtml(): string {
           </div>
         </div>
         <div id="nextResetCallout" style="font-size: 11.5px; font-weight: 700; color: #38bdf8; margin-top: 6px; text-align: center; font-family: 'JetBrains Mono', monospace;">
-          Najbliższy reset: za ~2.7d
+          Oczekiwanie na dane o resecie
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- GOOGLE ACCOUNTS (FAILOVER POOL) WITH LIVE GOOGLE CLOUD QUOTAS -->
+  <div class="glass-panel" style="padding: 22px; margin-bottom: 24px;">
+    <div class="section-head">
+      <div>
+        <div class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--celadon)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Connected Google Accounts & Live Quota Meters (Google Cloud)
+        </div>
+        <div style="font-size:11px; color:var(--slate-400); margin-top:4px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span>Live per-account remaining capacity & exact reset times synced from CloudCode API</span>
+          <span id="accountsQuotaSummary" class="badge badge-celadon" style="display:none; font-size:11px; padding:2px 8px;"></span>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button class="btn btn-ghost" style="padding:7px 12px; font-size:12px;" onclick="syncAllQuotas()" title="Sync live quotas from Google Cloud">
+          🔄 Sync Quotas
+        </button>
+        <span style="font-size:12px; color:var(--slate-400);">Kontami zarządza OmniRoute</span>
+      </div>
+    </div>
+
+    <div id="accountsList">
+      <div style="text-align:center; padding:24px; color:var(--slate-500);">Loading live account quotas...</div>
     </div>
   </div>
 
@@ -779,34 +805,6 @@ export function renderDashboardHtml(): string {
           <tr><td colspan="7" style="text-align:center; color:var(--slate-500); padding:20px;">No requests recorded yet for the selected filter.</td></tr>
         </tbody>
       </table>
-    </div>
-  </div>
-
-  <!-- GOOGLE ACCOUNTS (FAILOVER POOL) WITH LIVE GOOGLE CLOUD QUOTAS -->
-  <div class="glass-panel" style="padding: 22px; margin-bottom: 24px;">
-    <div class="section-head">
-      <div>
-        <div class="section-title">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--celadon)" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          Connected Google Accounts & Live Quota Meters (Google Cloud)
-        </div>
-        <div style="font-size:11px; color:var(--slate-400); margin-top:4px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span>Live per-account remaining capacity & exact reset times synced from CloudCode API</span>
-          <span id="accountsQuotaSummary" class="badge badge-celadon" style="display:none; font-size:11px; padding:2px 8px;"></span>
-        </div>
-      </div>
-      <div style="display:flex; align-items:center; gap:8px;">
-        <button class="btn btn-ghost" style="padding:7px 12px; font-size:12px;" onclick="syncAllQuotas()" title="Sync live quotas from Google Cloud">
-          🔄 Sync Quotas
-        </button>
-        <button class="btn btn-celadon" style="padding:7px 12px; font-size:12px;" onclick="openAccountModal()">
-          + Add Account
-        </button>
-      </div>
-    </div>
-
-    <div id="accountsList">
-      <div style="text-align:center; padding:24px; color:var(--slate-500);">Loading live account quotas...</div>
     </div>
   </div>
 
@@ -1085,10 +1083,52 @@ export function renderDashboardHtml(): string {
       }
     }
 
+    // Update existing charts and DOM nodes so polling never replays entrance animations.
+    function updateChart(chart, ctx, config) {
+      if (!chart) return new Chart(ctx, config);
+      chart.data = config.data;
+      chart.options = config.options;
+      chart.update("none");
+      return chart;
+    }
+
+    function patchNode(current, next) {
+      if (current.nodeType !== next.nodeType || current.nodeName !== next.nodeName) {
+        current.replaceWith(next.cloneNode(true));
+        return;
+      }
+      if (current.nodeType === 3 || current.nodeType === 8) {
+        if (current.nodeValue !== next.nodeValue) current.nodeValue = next.nodeValue;
+        return;
+      }
+      if (current.nodeType === 1) {
+        Array.from(current.attributes).forEach(function(attr) {
+          if (!next.hasAttribute(attr.name)) current.removeAttribute(attr.name);
+        });
+        Array.from(next.attributes).forEach(function(attr) {
+          if (current.getAttribute(attr.name) !== attr.value) current.setAttribute(attr.name, attr.value);
+        });
+      }
+      var index = 0;
+      while (index < next.childNodes.length) {
+        if (!current.childNodes[index]) current.appendChild(next.childNodes[index].cloneNode(true));
+        else patchNode(current.childNodes[index], next.childNodes[index]);
+        index++;
+      }
+      while (current.childNodes.length > next.childNodes.length) current.lastChild.remove();
+    }
+
+    function patchMarkup(element, html) {
+      var template = document.createElement("template");
+      template.innerHTML = html;
+      var next = element.cloneNode(false);
+      next.appendChild(template.content);
+      patchNode(element, next);
+    }
+
     function renderTimeline(timeline) {
       const ctx = document.getElementById("timelineChart");
       if (!ctx) return;
-      if (timelineChart) timelineChart.destroy();
 
       const labels = timeline.map(t => t.timestamp);
       let dataVals = [];
@@ -1110,7 +1150,7 @@ export function renderDashboardHtml(): string {
         dataVals = timeline.map(t => t.requests);
       }
 
-      timelineChart = new Chart(ctx, {
+      timelineChart = updateChart(timelineChart, ctx, {
         type: "line",
         data: {
           labels,
@@ -1162,7 +1202,6 @@ export function renderDashboardHtml(): string {
     function renderModelPie(breakdown) {
       const ctx = document.getElementById("modelChart");
       if (!ctx) return;
-      if (modelChart) modelChart.destroy();
 
       if (!breakdown || breakdown.length === 0) {
         breakdown = [{ model: "No data", totalTokens: 1, requests: 0 }];
@@ -1177,7 +1216,7 @@ export function renderDashboardHtml(): string {
       const dataVals = breakdown.map(b => b.totalTokens || b.requests || 1);
       const colors = ["#2AF527", "#38bdf8", "#818cf8", "#f43f5e"];
 
-      modelChart = new Chart(ctx, {
+      modelChart = updateChart(modelChart, ctx, {
         type: "doughnut",
         data: {
           labels,
@@ -1205,7 +1244,6 @@ export function renderDashboardHtml(): string {
     function renderKeyPie(keys) {
       const ctx = document.getElementById("keyChart");
       if (!ctx) return;
-      if (keyChart) keyChart.destroy();
 
       if (!keys || keys.length === 0) {
         keys = [{ keyName: "Brak danych", totalTokens: 1, requests: 0 }];
@@ -1220,7 +1258,7 @@ export function renderDashboardHtml(): string {
       const dataVals = keys.map(k => k.totalTokens || k.requests || 1);
       const colors = ["#38bdf8", "#818cf8", "#2AF527", "#f59e0b", "#f43f5e", "#ec4899", "#14b8a6", "#a855f7"];
 
-      keyChart = new Chart(ctx, {
+      keyChart = updateChart(keyChart, ctx, {
         type: "doughnut",
         data: {
           labels,
@@ -1255,7 +1293,6 @@ export function renderDashboardHtml(): string {
     function renderAccountPie(accounts) {
       const ctx = document.getElementById("accountChart");
       if (!ctx) return;
-      if (accountChart) accountChart.destroy();
 
       if (!accounts || accounts.length === 0) {
         accounts = [{ email: "Brak danych", totalTokens: 1, requests: 0 }];
@@ -1274,7 +1311,7 @@ export function renderDashboardHtml(): string {
         "#fb923c", "#6366f1", "#eab308", "#10b981", "#d946ef"
       ];
 
-      accountChart = new Chart(ctx, {
+      accountChart = updateChart(accountChart, ctx, {
         type: "doughnut",
         data: {
           labels,
@@ -1309,7 +1346,6 @@ export function renderDashboardHtml(): string {
     function renderRatioPie(promptTokens, completionTokens) {
       const ctx = document.getElementById("ratioChart");
       if (!ctx) return;
-      if (ratioChart) ratioChart.destroy();
 
       const total = promptTokens + completionTokens;
       const dataVals = total > 0 ? [promptTokens, completionTokens] : [1, 1];
@@ -1326,7 +1362,7 @@ export function renderDashboardHtml(): string {
       }
       const colors = ["#38bdf8", "#2AF527"];
 
-      ratioChart = new Chart(ctx, {
+      ratioChart = updateChart(ratioChart, ctx, {
         type: "doughnut",
         data: {
           labels,
@@ -1361,7 +1397,6 @@ export function renderDashboardHtml(): string {
     function renderFleetGauge(pred) {
       var ctx = document.getElementById("fleetGaugeChart");
       if (!ctx) return;
-      if (fleetGaugeChart) fleetGaugeChart.destroy();
 
       var remaining = pred.totalRemainingTokens || 0;
       var totalMax = pred.totalMaxTokens || 1;
@@ -1370,7 +1405,7 @@ export function renderDashboardHtml(): string {
       var status = pred.verdictStatus || "sufficient";
       var barColor = status === "deficit" ? "#f43f5e" : (status === "warning" ? "#f59e0b" : "#2AF527");
 
-      fleetGaugeChart = new Chart(ctx, {
+      fleetGaugeChart = updateChart(fleetGaugeChart, ctx, {
         type: "doughnut",
         data: {
           labels: ["Dostępna pula floty", "Zużyte / W odnowieniu"],
@@ -1390,7 +1425,7 @@ export function renderDashboardHtml(): string {
             tooltip: {
               callbacks: {
                 label: function(item) {
-                  return " " + item.label + ": " + Number(item.raw).toLocaleString() + " tok (" + ((item.raw / totalMax) * 100).toFixed(1) + "%)";
+                  return " " + item.label + ": " + ((item.raw / totalMax) * 100).toFixed(1) + "%";
                 }
               }
             }
@@ -1448,6 +1483,18 @@ export function renderDashboardHtml(): string {
 
       // 1. Verdict & Decision Banner
       var status = pred.verdictStatus || "warning";
+      if (!pred.quotaComplete) {
+        if (verdictHeadline) verdictHeadline.textContent = pred.verdictTitle || "Brak danych";
+        if (verdictDescription) verdictDescription.textContent = pred.verdictMessage || "Nie można ocenić floty.";
+        if (verdictBadge) verdictBadge.textContent = "🟡 Brak danych";
+        if (verdictActionChip) verdictActionChip.textContent = "OCZEKIWANIE NA LIMITY";
+        if (sizingTotal) sizingTotal.textContent = String(pred.totalAccounts ?? 0);
+        [claudeMocLabel, geminiMocLabel, critCountLabel, claudeRunwayBadge, geminiRunwayBadge, fleetRemainingEl, fleetMaxEl, fleetPctEl, resetWavesDetail].forEach(function(el) { if (el) el.textContent = "Brak pełnych danych"; });
+        if (fleetBarEl) fleetBarEl.style.width = "0%";
+        var gauge = document.getElementById("gaugeCenterText"); if (gauge) gauge.textContent = "—";
+        var reset = document.getElementById("nextResetCallout"); if (reset) reset.textContent = "Brak danych o resecie";
+        return;
+      }
 
       if (verdictHeadline) {
         verdictHeadline.textContent = pred.verdictTitle || "🟡 UWAGA: MOCNO OBCIĄŻONA FLOTA";
@@ -1496,67 +1543,68 @@ export function renderDashboardHtml(): string {
           verdictActionChip.style.background = "rgba(245, 158, 11, 0.2)";
           verdictActionChip.style.borderColor = "#f59e0b";
           verdictActionChip.style.color = "#fde68a";
-          verdictActionChip.textContent = "⚡ ZALECANY BUFOR +3-4 KONTA";
+          verdictActionChip.textContent = "DANE O LIMITACH — BEZ PROGNOZY";
         } else {
           verdictActionChip.style.background = "rgba(42, 245, 39, 0.18)";
           verdictActionChip.style.borderColor = "#2AF527";
           verdictActionChip.style.color = "#fff";
-          verdictActionChip.textContent = "✅ BRAK POTRZEBY DODAWANIA KONT";
+          verdictActionChip.textContent = "OCZEKIWANIE NA DANE";
         }
       }
 
       // 2. Col 1: Sizing Stats
-      if (sizingTotal) sizingTotal.textContent = String(pred.totalAccounts || 14);
+      if (sizingTotal) sizingTotal.textContent = String(pred.totalAccounts ?? 0);
 
       if (claudeMocLabel && pred.claude) {
-        var cEq = pred.claude.equivalentFullAccounts != null ? pred.claude.equivalentFullAccounts : 4.8;
-        var cAvg = pred.claude.avgWeeklyPercentage != null ? pred.claude.avgWeeklyPercentage : 34.5;
+        var cEq = pred.claude.equivalentFullAccounts != null ? pred.claude.equivalentFullAccounts : 0;
+        var cAvg = pred.claude.avgWeeklyPercentage != null ? pred.claude.avgWeeklyPercentage : 0;
         claudeMocLabel.textContent = "~" + cEq + " pełnych kont (" + cAvg + "%)";
         claudeMocLabel.style.color = cAvg < 40 ? "#f59e0b" : "#2AF527";
       }
 
       if (geminiMocLabel && pred.gemini) {
-        var gEq = pred.gemini.equivalentFullAccounts != null ? pred.gemini.equivalentFullAccounts : 7.7;
-        var gAvg = pred.gemini.avgWeeklyPercentage != null ? pred.gemini.avgWeeklyPercentage : 54.9;
+        var gEq = pred.gemini.equivalentFullAccounts != null ? pred.gemini.equivalentFullAccounts : 0;
+        var gAvg = pred.gemini.avgWeeklyPercentage != null ? pred.gemini.avgWeeklyPercentage : 0;
         geminiMocLabel.textContent = "~" + gEq + " pełnych kont (" + gAvg + "%)";
         geminiMocLabel.style.color = gAvg < 40 ? "#f59e0b" : "#38bdf8";
       }
 
       if (critCountLabel && pred.claude && pred.gemini) {
-        var crTotal = (pred.claude.criticalCount || 0) + (pred.gemini.criticalCount || 0);
+        var crTotal = (pred.gemini.criticalCount || 0);
         critCountLabel.textContent = crTotal + " kont";
       }
 
       if (claudeRunwayBadge) {
-        var cEqVal = pred.claude && pred.claude.equivalentFullAccounts != null ? pred.claude.equivalentFullAccounts : 4.8;
-        claudeRunwayBadge.textContent = "Claude: ~" + cEqVal + "/14 kont";
+        var cEqVal = pred.claude && pred.claude.equivalentFullAccounts != null ? pred.claude.equivalentFullAccounts : 0;
+        claudeRunwayBadge.textContent = "Claude: ~" + cEqVal + "/" + (pred.totalAccounts ?? 0) + " kont";
       }
       if (geminiRunwayBadge) {
-        var gEqVal = pred.gemini && pred.gemini.equivalentFullAccounts != null ? pred.gemini.equivalentFullAccounts : 7.7;
-        geminiRunwayBadge.textContent = "Gemini: ~" + gEqVal + "/14 kont";
+        var gEqVal = pred.gemini && pred.gemini.equivalentFullAccounts != null ? pred.gemini.equivalentFullAccounts : 0;
+        geminiRunwayBadge.textContent = "Gemini: ~" + gEqVal + "/" + (pred.totalAccounts ?? 0) + " kont";
       }
 
       // 3. Col 2: Combined Fleet Quota & Reset Waves
-      if (fleetRemainingEl) fleetRemainingEl.textContent = formatTokens(pred.totalRemainingTokens);
-      if (fleetMaxEl) fleetMaxEl.textContent = formatTokens(pred.totalMaxTokens);
-      if (fleetPctEl) fleetPctEl.textContent = (pred.remainingPercentage || 0).toFixed(1) + "%";
+      if (fleetRemainingEl) fleetRemainingEl.textContent = "—";
+      if (fleetMaxEl) fleetMaxEl.textContent = "—";
+      var fleetMean = (pred.gemini.avgWeeklyPercentage || 0);
+      if (fleetPctEl) fleetPctEl.textContent = fleetMean.toFixed(1) + "%";
       if (fleetBarEl) {
-        fleetBarEl.style.width = Math.min(100, Math.max(0, pred.remainingPercentage || 0)) + "%";
-        fleetBarEl.style.background = getBarColor(pred.remainingPercentage || 0);
+        fleetBarEl.style.width = Math.min(100, Math.max(0, fleetMean)) + "%";
+        fleetBarEl.style.background = getBarColor(fleetMean);
       }
 
       if (resetWavesDetail && fleet && fleet.resetWaves) {
         var rw = fleet.resetWaves;
         resetWavesDetail.innerHTML = [
-          "• Za <strong>≤3 dni:</strong> +" + (rw.wave1_under3d || 2) + " konta zresetują się do 100%<br>",
-          "• Za <strong>3–4 dni:</strong> +" + (rw.wave2_3to4d || 5) + " kont zresetuje się do 100%<br>",
-          "• Za <strong>4–5 dni:</strong> +" + (rw.wave3_4to5d || 6) + " kont zresetuje się do 100%<br>",
-          "• Za <strong>>5 dni:</strong> +" + (rw.wave4_over5d || 1) + " konto zresetuje się do 100%"
+          "• Za <strong>≤3 dni:</strong> +" + (rw.wave1_under3d ?? 0) + " kont: reset co najmniej jednego limitu tygodniowego<br>",
+          "• Za <strong>3–4 dni:</strong> +" + (rw.wave2_3to4d ?? 0) + " kont: reset co najmniej jednego limitu tygodniowego<br>",
+          "• Za <strong>4–5 dni:</strong> +" + (rw.wave3_4to5d ?? 0) + " kont: reset co najmniej jednego limitu tygodniowego<br>",
+          "• Za <strong>>5 dni:</strong> +" + (rw.wave4_over5d ?? 0) + " kont: reset co najmniej jednego limitu tygodniowego"
         ].join("");
       }
 
       // 4. Col 3: Fuel Gauge
-      renderFleetGauge(pred);
+      renderFleetGauge(Object.assign({}, pred, {remainingPercentage: fleetMean, totalRemainingTokens: fleetMean, totalMaxTokens: 100}));
     }
 
     function renderLiveLogs(logs) {
@@ -1660,32 +1708,11 @@ export function renderDashboardHtml(): string {
       var circumference = 87.96;
       var dashOffset = circumference - (circumference * (pct / 100));
 
-      var progressBarHtml = "";
-      if (isExhausted && resetSec > 0) {
-        var totalWindow = resetSec > 86400 ? (7 * 86400) : (5 * 3600);
-        var timeRemainingPct = Math.min(100, Math.max(3, Math.round((resetSec / totalWindow) * 100)));
-        var barGrad = "linear-gradient(270deg, #be123c, #f43f5e)";
-        var barGlow = "rgba(244, 63, 94, 0.35)";
-        if (timeRemainingPct <= 25) {
-          barGrad = "linear-gradient(270deg, #20d41d, #2AF527)";
-          barGlow = "rgba(42, 245, 39, 0.4)";
-        } else if (timeRemainingPct <= 60) {
-          barGrad = "linear-gradient(270deg, #d97706, #f59e0b)";
-          barGlow = "rgba(245, 158, 11, 0.35)";
-        }
-        progressBarHtml = [
-          '<div class="quota-bar-wrapper" style="direction: rtl; background: rgba(255, 255, 255, 0.05); border-color: rgba(255,255,255,0.1); margin-top: 8px;">',
-            '<div class="quota-bar-fill" style="width: ' + timeRemainingPct + '%; background: ' + barGrad + '; float: right; box-shadow: 0 0 10px ' + barGlow + ';"></div>',
-          '</div>'
-        ].join("");
-      } else {
-        progressBarHtml = [
-          '<div class="quota-bar-wrapper" style="margin-top: 8px;">',
-            '<div class="quota-bar-fill" style="width: ' + pct + '%; background: ' + colors.bar + '; box-shadow: 0 0 8px ' + colors.glow + '40;"></div>',
-          '</div>'
-        ].join("");
-      }
-
+      var progressBarHtml = [
+        '<div class="quota-bar-wrapper" style="margin-top: 8px;">',
+          '<div class="quota-bar-fill" style="width: ' + pct + '%; background: ' + colors.bar + '; box-shadow: 0 0 8px ' + colors.glow + '40;"></div>',
+        '</div>'
+      ].join("");
       var resetBadgeHtml = "";
       if (resetSec > 0) {
         var badgeColor = isExhausted ? "#f43f5e" : (pct < 40 ? "#fb923c" : (pct < 75 ? "#f59e0b" : "#2AF527"));
@@ -1695,13 +1722,13 @@ export function renderDashboardHtml(): string {
           '<span>⏱ Resets in:</span> <span style="font-family:JetBrains Mono,monospace; font-size:11.5px; color:#ffffff;">' + formatResetTime(resetSec, resetIso) + '</span>' +
         '</div>';
       } else {
-        resetBadgeHtml = '<div style="margin-top:6px; display:inline-flex; align-items:center; gap:6px; padding:3px 8px; border-radius:6px; background:rgba(42,245,39,0.06); border:1px solid rgba(42,245,39,0.2); font-size:11px; font-weight:600; color:#2AF527;">' +
-          '<span>⏱ Resets in:</span> <span style="font-family:JetBrains Mono,monospace; font-size:11.5px; color:#5df75a;">Ready / Full Capacity</span>' +
+        resetBadgeHtml = '<div style="margin-top:6px; display:inline-flex; align-items:center; gap:6px; padding:3px 8px; border-radius:6px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); font-size:11px; font-weight:600; color:var(--slate-400);">' +
+          '<span>⏱ Resets in:</span> <span style="font-family:JetBrains Mono,monospace; font-size:11.5px; color:var(--slate-300);">Brak daty z Google API</span>' +
         '</div>';
       }
 
       var tokenBadgeHtml = "";
-      if (tokenInfo) {
+      if (false && tokenInfo) {
         if (tokenInfo.type === "5h") {
           var rem = tokenInfo.remainingTokens || 0;
           var max = tokenInfo.maxTokens || 0;
@@ -1752,223 +1779,48 @@ export function renderDashboardHtml(): string {
     function renderAccounts(accounts) {
       var list = document.getElementById("accountsList");
       if (!accounts || accounts.length === 0) {
-        list.innerHTML = '<div style="color:var(--slate-500); padding:20px; text-align:center;">No Google accounts connected yet. Click "+ Add Account" above.</div>';
+        patchMarkup(list, '<div style="color:var(--slate-500); padding:20px; text-align:center;">Brak danych o kontach OmniRoute lub trwa ich odczyt.</div>');
         return;
       }
-
-      var summaryEl = document.getElementById("accountsQuotaSummary");
-      if (summaryEl) {
-        var activeCount = 0;
-        var claudeTokSum = 0;
-        accounts.forEach(function(a) {
-          var cQ = a.claudeQuota || {};
-          var isEx = a.status === "rate_limited" || cQ.resetSeconds > 86400 || (cQ.remainingPercentage <= 0 && cQ.resetSeconds > 0);
-          if (!isEx) activeCount++;
-          claudeTokSum += (cQ.remainingTokens != null ? cQ.remainingTokens : (cQ.maxTokens || 250000));
-        });
-        summaryEl.style.display = "inline-flex";
-        summaryEl.textContent = accounts.length + " Accounts (" + activeCount + " Claude Active) • " + (claudeTokSum > 0 ? (claudeTokSum >= 1000000 ? (claudeTokSum/1000000).toFixed(2) + "M" : (claudeTokSum/1000).toFixed(0) + "k") : "0") + " Claude Tokens Ready";
+      var summary = document.getElementById("accountsQuotaSummary");
+      if (summary) {
+        summary.style.display = "inline-flex";
+        summary.textContent = accounts.length + " kont OmniRoute • " + accounts.filter(function(a) { return typeof a.geminiQuota?.weeklyPercentage === "number"; }).length + " z odczytanym limitem Gemini";
       }
-
-      var lastGoogleModel = "gemini-3.8-flash-high";
-      var lastAnthropicModel = "claude-3-7-sonnet";
-
-      if (cachedStats && cachedStats.recentLogs && cachedStats.recentLogs.length > 0) {
-        var foundG = false, foundA = false;
-        for (var i = 0; i < cachedStats.recentLogs.length; i++) {
-          var m = cachedStats.recentLogs[i].model || "";
-          if (!foundG && (m.indexOf("gemini") !== -1 || m.indexOf("flash") !== -1)) {
-            lastGoogleModel = m;
-            foundG = true;
-          }
-          if (!foundA && (m.indexOf("claude") !== -1 || m.indexOf("sonnet") !== -1 || m.indexOf("opus") !== -1)) {
-            lastAnthropicModel = m;
-            foundA = true;
-          }
-          if (foundG && foundA) break;
+      var sorted = accounts.slice().sort(function(a, b) {
+        function rank(account) {
+          var q = account.geminiQuota || {};
+          var weekly = typeof q.weeklyPercentage === "number" ? q.weeklyPercentage : null;
+          var session = q.sessionKnown && typeof q.remainingPercentage === "number" ? q.remainingPercentage : null;
+          var exhausted = weekly === 0 || session === 0;
+          return { tier: exhausted ? 0 : weekly === null ? 1 : 2, weekly: weekly ?? -1, session: session ?? -1 };
         }
-      }
-      var sortedAccounts = accounts.slice().sort(function(a, b) {
-        function getAccountWeeklyScore(acc) {
-          var cQ = acc.claudeQuota || {};
-          var gQ = acc.geminiQuota || {};
-          var isCEx = (typeof cQ.weeklyPercentage === "number" && cQ.weeklyPercentage <= 0) || cQ.resetSeconds > 86400 || ((cQ.weeklyResetSeconds || 0) > 86400 && typeof cQ.weeklyPercentage === "number" && cQ.weeklyPercentage <= 0);
-          var isGEx = (typeof gQ.weeklyPercentage === "number" && gQ.weeklyPercentage <= 0) || gQ.resetSeconds > 86400 || ((gQ.weeklyResetSeconds || 0) > 86400 && typeof gQ.weeklyPercentage === "number" && gQ.weeklyPercentage <= 0);
-          var cWeekly = isCEx ? 0 : (typeof cQ.weeklyPercentage === "number" ? cQ.weeklyPercentage : 100);
-          var gWeekly = isGEx ? 0 : (typeof gQ.weeklyPercentage === "number" ? gQ.weeklyPercentage : 100);
-
-          var isCDown = acc.status === "rate_limited" || isCEx;
-          var c5h = isCDown ? 0 : (typeof cQ.remainingPercentage === "number" ? cQ.remainingPercentage : 100);
-          var g5h = isGEx ? 0 : (typeof gQ.remainingPercentage === "number" ? gQ.remainingPercentage : 100);
-
-          return (cWeekly + gWeekly) + (c5h + g5h) / 1000;
-        }
-        return getAccountWeeklyScore(b) - getAccountWeeklyScore(a);
+        var x = rank(a), y = rank(b);
+        return y.tier - x.tier || y.weekly - x.weekly || y.session - x.session;
       });
-
-      list.innerHTML = sortedAccounts.map(function(a) {
-        var isCooldown = a.status === "rate_limited";
-        var r5h = a.requests5h || 0;
-        var t5h = (a.tokens5h || 0).toLocaleString();
-        var r7d = a.requests7d || 0;
-        var t7d = (a.tokens7d || 0).toLocaleString();
-
-        var claudeQ = a.claudeQuota || { remainingPercentage: 100, resetSeconds: 0, maxTokens: 250000, remainingTokens: 250000, usedTokens: 0 };
-        var geminiQ = a.geminiQuota || { remainingPercentage: 100, resetSeconds: 0, maxTokens: 1048576, remainingTokens: 1048576, usedTokens: 0 };
-
-        var globalWeeklyResetSec = getWeeklyResetSeconds();
-
-        // Claude Limits
-        var isClaudeWeeklyExhausted = (typeof claudeQ.weeklyPercentage === "number" && claudeQ.weeklyPercentage <= 0) || claudeQ.resetSeconds > 86400 || ((claudeQ.weeklyResetSeconds || 0) > 86400 && typeof claudeQ.weeklyPercentage === "number" && claudeQ.weeklyPercentage <= 0);
-        var isClaude5hExhausted = a.status === "rate_limited" || ((claudeQ.remainingPercentage <= 0 || !claudeQ.remainingPercentage) && claudeQ.resetSeconds > 0 && claudeQ.resetSeconds <= 86400);
-        var claude5hResetSec = (claudeQ.resetSeconds > 0 && claudeQ.resetSeconds <= 86400) ? claudeQ.resetSeconds : (a.cooldownRemainingSeconds || 0);
-        var claudeWeeklyResetSec = (claudeQ.weeklyResetSeconds && claudeQ.weeklyResetSeconds > 0) ? claudeQ.weeklyResetSeconds : (isClaudeWeeklyExhausted ? claudeQ.resetSeconds : globalWeeklyResetSec);
-
-        var claude5hPct = (isClaude5hExhausted || isClaudeWeeklyExhausted) ? 0 : (typeof claudeQ.remainingPercentage === "number" ? claudeQ.remainingPercentage : 100);
-        var claudeWeeklyPct = (typeof claudeQ.weeklyPercentage === "number") ? claudeQ.weeklyPercentage : (isClaudeWeeklyExhausted ? 0 : 100);
-
-        var claude5hDesc = claudeQ.description || "";
-        if (!claude5hDesc) {
-          if (isClaudeWeeklyExhausted) {
-            claude5hDesc = "Weekly cap reached — rolling 5-hour limit is locked until weekly reset.";
-          } else if (isClaude5hExhausted) {
-            claude5hDesc = "You have hit your 5-hour limit, it will refresh in " + formatResetTime(claude5hResetSec, claudeQ.resetTime) + ".";
-          } else if (claude5hPct < 100) {
-            claude5hDesc = "Rolling 5-hour window: " + claude5hPct.toFixed(1) + "% capacity available (" + (claudeQ.usedTokens || 0).toLocaleString() + " tokens used).";
-          } else {
-            claude5hDesc = "100% capacity available. Ready for complex coding & reasoning.";
-          }
-        }
-
-        var claudeWeeklyDesc = claudeQ.weeklyDescription || "";
-        if (!claudeWeeklyDesc) {
-          if (isClaudeWeeklyExhausted) {
-            claudeWeeklyDesc = "Weekly cap reached! Account locked until " + formatResetTime(claudeWeeklyResetSec, claudeQ.weeklyResetTime || claudeQ.resetTime) + ". Automatic failover active.";
-          } else if (isClaude5hExhausted) {
-            claudeWeeklyDesc = "5-hour limit active; weekly limit remains healthy. Next cycle in " + formatResetTime(claude5hResetSec, claudeQ.resetTime) + ".";
-          } else if (claudeWeeklyPct < 100) {
-            claudeWeeklyDesc = "Weekly window healthy. " + (a.tokens7d || 0).toLocaleString() + " tokens processed across " + (a.requests7d || 0) + " requests this week.";
-          } else {
-            claudeWeeklyDesc = "100% weekly capacity available. Active and uncapped for current period.";
-          }
-        }
-
-        // Gemini Limits
-        var isGeminiWeeklyExhausted = (typeof geminiQ.weeklyPercentage === "number" && geminiQ.weeklyPercentage <= 0) || geminiQ.resetSeconds > 86400 || ((geminiQ.weeklyResetSeconds || 0) > 86400 && typeof geminiQ.weeklyPercentage === "number" && geminiQ.weeklyPercentage <= 0);
-        var isGemini5hExhausted = ((geminiQ.remainingPercentage <= 0 || !geminiQ.remainingPercentage) && geminiQ.resetSeconds > 0 && geminiQ.resetSeconds <= 86400);
-        var gemini5hResetSec = (geminiQ.resetSeconds > 0 && geminiQ.resetSeconds <= 86400) ? geminiQ.resetSeconds : 0;
-        var geminiWeeklyResetSec = (geminiQ.weeklyResetSeconds && geminiQ.weeklyResetSeconds > 0) ? geminiQ.weeklyResetSeconds : (isGeminiWeeklyExhausted ? geminiQ.resetSeconds : globalWeeklyResetSec);
-
-        var gemini5hPct = (isGemini5hExhausted || isGeminiWeeklyExhausted) ? 0 : (typeof geminiQ.remainingPercentage === "number" ? geminiQ.remainingPercentage : 100);
-        var geminiWeeklyPct = (typeof geminiQ.weeklyPercentage === "number") ? geminiQ.weeklyPercentage : (isGeminiWeeklyExhausted ? 0 : 100);
-
-        var gemini5hDesc = geminiQ.description || "";
-        if (!gemini5hDesc) {
-          if (isGeminiWeeklyExhausted) {
-            gemini5hDesc = "Weekly limit reached — Gemini rolling limit is locked until weekly reset.";
-          } else if (isGemini5hExhausted) {
-            gemini5hDesc = "You have hit your 5-hour limit, it will refresh in " + formatResetTime(gemini5hResetSec, geminiQ.resetTime) + ".";
-          } else if (gemini5hPct < 100) {
-            gemini5hDesc = "Rolling 5-hour window: " + gemini5hPct.toFixed(1) + "% capacity available (" + (geminiQ.usedTokens || 0).toLocaleString() + " tokens used).";
-          } else {
-            gemini5hDesc = "100% capacity available. Ready for high-throughput generation.";
-          }
-        }
-
-        var geminiWeeklyDesc = geminiQ.weeklyDescription || "";
-        if (!geminiWeeklyDesc) {
-          if (isGeminiWeeklyExhausted) {
-            geminiWeeklyDesc = "Weekly cap reached! Account locked until " + formatResetTime(geminiWeeklyResetSec, geminiQ.weeklyResetTime || geminiQ.resetTime) + ". Automatic failover active.";
-          } else if (isGemini5hExhausted) {
-            geminiWeeklyDesc = "5-hour limit active; weekly limit remains healthy. Next cycle in " + formatResetTime(gemini5hResetSec, geminiQ.resetTime) + ".";
-          } else {
-            geminiWeeklyDesc = "Weekly window healthy. 1,000,000 token context window available.";
-          }
-        }
-
-        var isClaudeDead = isClaudeWeeklyExhausted || isClaude5hExhausted || isCooldown;
-        var isGeminiDead = isGeminiWeeklyExhausted || isGemini5hExhausted;
-        var isBothExhausted = isClaudeDead && isGeminiDead;
-
-        var statusBadge = '<span class="badge badge-celadon">🟢 Active (Ready)</span>';
-        if (isBothExhausted) {
-          statusBadge = '<span class="badge badge-rose" style="border: 1px solid #f43f5e; box-shadow: 0 0 8px rgba(244,63,94,0.4);">⛔ Fully Exhausted</span>';
-        } else if (isClaudeDead && !isGeminiDead) {
-          statusBadge = '<span class="badge badge-amber" style="border: 1px solid #f59e0b; box-shadow: 0 0 8px rgba(245,158,11,0.3);">🟡 Claude Capped (Gemini Ready)</span>';
-        } else if (!isClaudeDead && isGeminiDead) {
-          statusBadge = '<span class="badge badge-amber" style="border: 1px solid #38bdf8; box-shadow: 0 0 8px rgba(56,189,248,0.3); color:#38bdf8 !important;">🟡 Gemini Capped (Claude Ready)</span>';
-        } else if (isClaudeWeeklyExhausted || isGeminiWeeklyExhausted) {
-          statusBadge = '<span class="badge badge-amber" style="border: 1px solid #f59e0b;">⏳ Weekly Partial</span>';
-        }
-
-        var cardStyle = isBothExhausted
-          ? 'background: rgba(22, 14, 19, 0.85); border: 2px solid #f43f5e; border-top: 2px solid #fb7185; box-shadow: 0 0 20px rgba(244, 63, 94, 0.25), inset 0 0 15px rgba(244, 63, 94, 0.06); border-radius: 14px; padding: 18px; margin-bottom: 14px; transition: all 0.3s ease;'
-          : 'background: rgba(13, 17, 24, 0.7); border: 1px solid var(--card-border); border-top: 1px solid var(--card-border-highlight); border-radius: 14px; padding: 18px; margin-bottom: 14px; transition: all 0.3s ease;';
-
-        var avatarStyle = isBothExhausted
-          ? 'width:36px; height:36px; border-radius:10px; background: rgba(244, 63, 94, 0.15); border: 1.5px solid rgba(244, 63, 94, 0.6); display:flex; align-items:center; justify-content:center; font-size:18px;'
-          : (isClaudeDead || isGeminiDead)
-            ? 'width:36px; height:36px; border-radius:10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.5); display:flex; align-items:center; justify-content:center; font-size:18px;'
-            : 'width:36px; height:36px; border-radius:10px; background: rgba(45,212,191,0.08); border: 1px solid var(--celadon-border); display:flex; align-items:center; justify-content:center; font-size:18px;';
-
+      patchMarkup(list, sorted.map(function(a) {
+        var q = a.geminiQuota || {};
+        var known = typeof q.weeklyPercentage === "number";
+        var exhausted = known && q.weeklyPercentage <= 0;
+        var sessionExhausted = q.sessionKnown && q.remainingPercentage <= 0;
+        var status = exhausted ? '<span class="badge badge-rose">Limit tygodniowy wyczerpany</span>' : sessionExhausted ? '<span class="badge badge-rose">Limit 5h wyczerpany</span>' : !known ? '<span class="badge badge-amber">Brak danych</span>' : a.status === "rate_limited" ? '<span class="badge badge-amber">Czasowe ograniczenie</span>' : '<span class="badge badge-celadon">🟢 Active (Ready)</span>';
+        var weekly = known ? renderQuotaRow("Weekly Limit Remaining", q.weeklyPercentage, "Pozostały limit tygodniowy Gemini", q.weeklyResetSeconds || 0, exhausted, null, q.weeklyResetTime) : '<div style="padding:16px 0;color:var(--slate-400);">Brak aktualnych danych o limicie tygodniowym.</div>';
+        var session = known && q.sessionKnown ? renderQuotaRow("Five Hour Limit Remaining", q.remainingPercentage, "Pozostały limit 5-godzinny Gemini", q.resetSeconds || 0, q.remainingPercentage <= 0, null, q.resetTime) : '<div style="padding:16px 0;color:var(--slate-400);">Limit 5h: brak danych od Google</div>';
         return [
-          '<div style="' + cardStyle + '">',
-            '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom: 14px;">',
-              '<div style="display:flex; align-items:center; gap:12px;">',
-                '<div style="' + avatarStyle + '">',
-                  (isBothExhausted ? "⛔" : ((isClaudeDead || isGeminiDead) ? "🟡" : "🟢")),
-                '</div>',
-                '<div>',
-                  '<div style="font-weight:700; font-size:14px; color:var(--slate-50);">' + escapeHtml(a.email) + '</div>',
-                  '<div style="font-size:11px; color:var(--slate-400);">Project: <span style="font-family:JetBrains Mono,monospace; color:var(--celadon);">' + escapeHtml(a.projectId || "(auto-discovery)") + '</span></div>',
-                '</div>',
-              '</div>',
-
-              '<div style="display:flex; align-items:center; gap:8px;">',
-                statusBadge,
-                '<button class="btn btn-danger" style="padding:5px 12px; font-size:12px;" data-email="' + escapeHtml(a.email) + '" onclick="deleteAccount(this.dataset.email)">🗑️ Remove</button>',
-              '</div>',
+          '<div style="background:rgba(13,17,24,0.7);border:1px solid var(--card-border);border-top:1px solid var(--card-border-highlight);border-radius:14px;padding:18px;margin-bottom:14px;">',
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">',
+              '<div style="display:flex;align-items:center;gap:12px;">',
+                '<div style="width:36px;height:36px;border-radius:10px;background:rgba(45,212,191,0.08);border:1px solid var(--celadon-border);display:flex;align-items:center;justify-content:center;font-size:18px;">' + (exhausted || sessionExhausted ? '⛔' : known ? '🟢' : '🟡') + '</div>',
+                '<div><div style="font-weight:700;font-size:14px;color:var(--slate-50);">' + escapeHtml(a.email) + '</div>',
+                  '<div style="font-size:11px;color:var(--slate-400);">Project: <span style="font-family:JetBrains Mono,monospace;color:var(--celadon);">' + escapeHtml(a.projectId || "(auto-discovery)") + '</span></div></div>',
+              '</div>' + status + '</div>',
+            '<div style="' + (known ? getModelSubCardStyle(q.weeklyPercentage, exhausted, "google") : 'background:rgba(14,18,24,0.70);border:1px solid var(--card-border);border-radius:12px;padding:16px;') + '">',
+              '<div style="font-size:13px;font-weight:700;color:#fff;">Gemini Models</div>', weekly, session,
             '</div>',
-
-            '<!-- 4 QUOTA METERS: GEMINI & CLAUDE (5H AND WEEKLY) -->',
-            '<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 12px;">',
-
-              '<!-- GEMINI MODELS CARD -->',
-              '<div style="' + getModelSubCardStyle(geminiWeeklyPct, isGeminiWeeklyExhausted, "google") + '">',
-                '<div style="font-size: 13px; font-weight: 700; color: #ffffff; display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">',
-                  '<div style="display:flex; align-items:center; gap:6px;">',
-                    '<span>Gemini Models</span>',
-                    '<span style="font-size: 11px; color: var(--slate-400); cursor: help;" title="Google AI models quota">ⓘ</span>',
-                  '</div>',
-                  '<span class="badge badge-slate" style="font-size:10px; padding:2px 8px; border-color:rgba(56,189,248,0.3); color:#38bdf8 !important;">' + escapeHtml(lastGoogleModel) + '</span>',
-                '</div>',
-                renderQuotaRow("Weekly Limit Remaining", geminiWeeklyPct, geminiWeeklyDesc, geminiWeeklyResetSec, isGeminiWeeklyExhausted, { type: "weekly", requests: a.requests7d || 0, tokens: a.tokens7d || 0, maxTokens: geminiQ.maxTokens || 1048576 }, geminiQ.weeklyResetTime || (isGeminiWeeklyExhausted ? geminiQ.resetTime : undefined)),
-                renderQuotaRow("Five Hour Limit Remaining", gemini5hPct, gemini5hDesc, gemini5hResetSec, isGemini5hExhausted, { type: "5h", maxTokens: geminiQ.maxTokens || 1048576, remainingTokens: isGemini5hExhausted ? 0 : (geminiQ.remainingTokens ?? 1048576), usedTokens: isGemini5hExhausted ? (geminiQ.maxTokens || 1048576) : (geminiQ.usedTokens || 0) }, geminiQ.resetTime),
-              '</div>',
-
-              '<!-- CLAUDE AND GPT MODELS CARD -->',
-              '<div style="' + getModelSubCardStyle(claudeWeeklyPct, isClaudeWeeklyExhausted, "anthropic") + '">',
-                '<div style="font-size: 13px; font-weight: 700; color: #ffffff; display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">',
-                  '<div style="display:flex; align-items:center; gap:6px;">',
-                    '<span>Claude and GPT models</span>',
-                    '<span style="font-size: 11px; color: var(--slate-400); cursor: help;" title="Anthropic Claude & GPT models quota">ⓘ</span>',
-                  '</div>',
-                  '<span class="badge badge-slate" style="font-size:10px; padding:2px 8px; border-color:rgba(42,245,39,0.3); color:#2AF527 !important;">' + escapeHtml(lastAnthropicModel) + '</span>',
-                '</div>',
-                renderQuotaRow("Weekly Limit Remaining", claudeWeeklyPct, claudeWeeklyDesc, claudeWeeklyResetSec, isClaudeWeeklyExhausted, { type: "weekly", requests: a.requests7d || 0, tokens: a.tokens7d || 0, maxTokens: claudeQ.maxTokens || 250000 }, claudeQ.weeklyResetTime || (isClaudeWeeklyExhausted ? claudeQ.resetTime : undefined)),
-                renderQuotaRow("Five Hour Limit Remaining", claude5hPct, claude5hDesc, claude5hResetSec, isClaude5hExhausted, { type: "5h", maxTokens: claudeQ.maxTokens || 250000, remainingTokens: (isClaude5hExhausted || isClaudeWeeklyExhausted) ? 0 : (claudeQ.remainingTokens ?? 250000), usedTokens: (isClaude5hExhausted || isClaudeWeeklyExhausted) ? (claudeQ.maxTokens || 250000) : (claudeQ.usedTokens || 0) }, claudeQ.resetTime),
-              '</div>',
-
-            '</div>',
-
-            '<!-- TELEMETRY FOOTER -->',
-            '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:11px; color:var(--slate-400); padding:2px 4px;">',
-              '<span>Live CloudCode v1internal API Sync</span>',
-              '<span>Gateway traffic handled: <strong>' + r5h + ' req</strong> (' + t5h + ' tok) in 5h | <strong>' + r7d + ' req</strong> (' + t7d + ' tok) in 7d</span>',
-            '</div>',
+            '<div style="font-size:11px;color:var(--slate-400);padding:10px 4px 0;">Live CloudCode v1internal API Sync · Konta zarządzane w OmniRoute</div>',
           '</div>'
         ].join("");
-      }).join("");
+      }).join(""));
     }
 
     function renderKeys(keys) {
@@ -2006,8 +1858,10 @@ export function renderDashboardHtml(): string {
           headers: { "x-admin-password": adminToken }
         });
         const d = await res.json();
+        if (!res.ok || !d.ok) throw new Error(d.error || "Nie udało się odświeżyć limitów");
         if (d.accounts) {
           renderAccounts(d.accounts);
+          await loadStats();
         } else {
           loadData();
         }

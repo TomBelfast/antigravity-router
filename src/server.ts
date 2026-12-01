@@ -1,3 +1,4 @@
+import { getOmniDashboardStatus, getOmniDashboardError, refreshOmniDashboard } from "./omni-dashboard.js";
 import path from "node:path";
 import express, { type Request, type Response, type NextFunction } from "express";
 import { randomUUID } from "node:crypto";
@@ -148,6 +149,23 @@ app.get(["/health", "/v1", "/v1/health"], (_req: Request, res: Response) => {
   });
 });
 
+// Google supplies quota fractions, not token capacities. Do not expose fabricated token budgets.
+function publicFleet(fleet: ReturnType<typeof getFleetQuotaSummary>) {
+  return { ...fleet,
+    claudeWeekly: { ...fleet.claudeWeekly, remainingTokensWeekly: null, maxTokensWeekly: null },
+    geminiWeekly: { ...fleet.geminiWeekly, remainingTokensWeekly: null, maxTokensWeekly: null },
+    claude5h: null, gemini5h: null,
+    totalRemainingTokens: null, totalMaxTokens: null, totalUsedTokens: null,
+    remainingPercentage: fleet.geminiWeekly.avgWeeklyPercentage,
+  };
+}
+function publicAccounts(accounts: ReturnType<typeof getOmniDashboardStatus>) {
+  return accounts.map(a => ({ ...a,
+    claudeQuota: { ...a.claudeQuota, maxTokens: null, remainingTokens: null, usedTokens: null },
+    geminiQuota: { ...a.geminiQuota, maxTokens: null, remainingTokens: null, usedTokens: null },
+  }));
+}
+
 // ── Admin API Endpoints ───────────────────────────────────────────────────
 app.post("/api/admin/verify", (req: Request, res: Response) => {
   const { password } = req.body || {};
@@ -156,23 +174,24 @@ app.post("/api/admin/verify", (req: Request, res: Response) => {
 
 app.post("/api/admin/accounts/refresh-quota", async (req: Request, res: Response) => {
   if (!isAdminAuthorized(req)) return res.status(401).json({ error: "Unauthorized" });
-  await refreshAllAccountsQuota();
-  res.json({ ok: true, accounts: getAccountsStatus() });
+  await refreshOmniDashboard();
+  res.json({ ok: !getOmniDashboardError(), accounts: publicAccounts(getOmniDashboardStatus()), error: getOmniDashboardError() });
 });
 
 app.get("/api/admin/data", (req: Request, res: Response) => {
   if (!isAdminAuthorized(req)) {
     return res.status(401).json({ error: "Unauthorized" });
   }
-  const accountsStatus = getAccountsStatus();
+  const accountsStatus = getOmniDashboardStatus();
   const keys = loadApiKeys();
-  const fleet = getFleetQuotaSummary(accountsStatus);
+  const fleet = getFleetQuotaSummary(accountsStatus, { includeClaude: false });
   res.json({
     totalAccounts: accountsStatus.length,
     activeAccounts: accountsStatus.filter((a) => a.status === "active").length,
-    accounts: accountsStatus,
+    accounts: publicAccounts(accountsStatus),
+    dataError: getOmniDashboardError(),
     keys,
-    fleet,
+    fleet: publicFleet(fleet),
   });
 });
 
@@ -203,7 +222,9 @@ app.get("/api/admin/stats", (req: Request, res: Response) => {
   const model = req.query.model ? String(req.query.model) : undefined;
   const accountEmail = req.query.accountEmail ? String(req.query.accountEmail) : undefined;
   const stats = getUsageStats({ range, keyId, model, accountEmail });
-  const fleet = getFleetQuotaSummary();
+  const dashboardAccounts = getOmniDashboardStatus();
+  const fleet = getFleetQuotaSummary(dashboardAccounts, { includeClaude: false });
+  const quotaComplete = dashboardAccounts.length > 0 && dashboardAccounts.every(a => a.quotaKnown === true);
 
   const dailyBurn = stats.burnRate.effectiveDailyBurn;
   const daysRemaining = dailyBurn > 0 ? Math.round((fleet.totalRemainingTokens / dailyBurn) * 10) / 10 : null;
@@ -223,7 +244,7 @@ app.get("/api/admin/stats", (req: Request, res: Response) => {
     : null;
 
   const daysToReset = fleet.daysToWeeklyReset; // e.g. 4.8 days
-  const totalAccounts = fleet.totalAccounts || 14;
+  const totalAccounts = fleet.totalAccounts;
 
   const claudeEq = fleet.claudeWeekly.equivalentFullAccounts; // e.g. 5.88
   const geminiEq = fleet.geminiWeekly.equivalentFullAccounts; // e.g. 7.77
@@ -254,28 +275,21 @@ app.get("/api/admin/stats", (req: Request, res: Response) => {
   const activeAccounts = fleet.activeAccounts || 0;
 
 
-  // Accounts needed to safely bridge until next reset wave (assuming 1 full account covers ~2 days of intensive coding):
-  const safeAccountsForNextDays = Math.max(1, Math.ceil(nextDays * 0.7));
+  // Percentages describe remaining quota, not an authoritative token budget or forecast.
+  verdictStatus = "warning";
+  verdictTitle = "🟡 STAN LIMITÓW FLOTY";
+  verdictMessage = `Pozostały zapas Gemini odpowiada ${geminiEq} pełnym kontom. Google nie podaje budżetu tokenów pozwalającego wiarygodnie wyliczyć liczbę potrzebnych kont.`;
+  accountsToAdd = 0;
 
-  if (activeAccounts === 0 || (claudeEq < 1.0 && geminiEq < 1.5)) {
-    verdictStatus = "deficit";
-    accountsToAdd = Math.min(4, Math.max(2, Math.ceil(safeAccountsForNextDays - claudeEq) + 1));
-    verdictTitle = `🔴 DEFICYT: NISKI ZAPAS PRZED RESETEM`;
-    verdictMessage = `Dostępny zapas wynosi tylko ${claudeEq} pełnych kont Claude i ${geminiEq} Gemini przed najbliższym resetem (${nextEmail} za ${nextDays} dni). Dodaj +${accountsToAdd} konta, aby zachować ciągłość pracy.`;
-  } else if (claudeEq < safeAccountsForNextDays || claudeAvgPct < 25 || fleet.rateLimitedAccounts >= 3) {
+  if (!quotaComplete) {
     verdictStatus = "warning";
-    accountsToAdd = 2;
-    verdictTitle = `🟡 NA STYKU: WYSTARCZY, ALE PRZY MARATONIE WARTO DODAĆ +2 KONTA`;
-    verdictMessage = `Obecny zapas (${claudeEq} pełnych kont Claude, ${geminiEq} Gemini) wystarczy do najbliższego resetu (${nextEmail} za ${nextDays} dni). Przy bardzo intensywnym maratonie zalecany bufor +2 konta.`;
-  } else {
-    verdictStatus = "sufficient";
+    verdictTitle = "🟡 BRAK PEŁNYCH DANYCH O LIMITACH";
+    verdictMessage = getOmniDashboardError() || `Odczytano limity ${dashboardAccounts.filter(a => a.quotaKnown).length} z ${dashboardAccounts.length} kont. Nie można jeszcze ocenić wydolności floty.`;
     accountsToAdd = 0;
-    verdictTitle = `🟢 WYSTARCZY W 100% — NIE TRZEBA DODAWAĆ KONT`;
-    verdictMessage = `Twoja flota (${totalAccounts} kont, w tym ${activeAccounts} w pełni aktywnych, ~${claudeEq} pełnych kont Claude i ~${geminiEq} Gemini) bez problemu obsłuży pracę. Najbliższy reset konta (${nextEmail}) za ${nextDays} dni.`;
   }
-  accountsToAdd = Math.min(10, Math.max(0, accountsToAdd));
 
   const prediction = {
+    quotaComplete,
     totalRemainingTokens: fleet.totalRemainingTokens,
     totalMaxTokens: fleet.totalMaxTokens,
     totalUsedTokens: fleet.totalUsedTokens,
@@ -317,8 +331,14 @@ app.get("/api/admin/stats", (req: Request, res: Response) => {
 
   res.json({
     ...stats,
-    fleet,
-    prediction,
+    fleet: publicFleet(fleet),
+    prediction: { ...prediction, totalRemainingTokens: null, totalMaxTokens: null, totalUsedTokens: null,
+      remainingPercentage: fleet.geminiWeekly.avgWeeklyPercentage,
+      daysRemaining: null, hoursRemaining: null, requiredAccounts: null, spareAccounts: null,
+      fleetSaturationPct: null, maxDailyCapacityTokens: null,
+      claude: { ...prediction.claude, remainingTokensWeekly: null, maxTokensWeekly: null, daysRemaining: null, requiredAccounts: null, spareAccounts: null },
+      gemini: { ...prediction.gemini, remainingTokensWeekly: null, maxTokensWeekly: null, daysRemaining: null, requiredAccounts: null, spareAccounts: null },
+    },
   });
 });
 

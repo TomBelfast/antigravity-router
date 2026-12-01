@@ -130,6 +130,7 @@ export async function getValidAccessTokenForAccount(account: Account): Promise<{
 // ── REAL GOOGLE CLOUD QUOTA INTEGRATION ────────────────────────────────────
 
 export interface ModelQuota {
+  sessionKnown?: boolean;
   remainingPercentage: number;
   resetTime?: string;
   resetSeconds: number;
@@ -145,6 +146,7 @@ export interface ModelQuota {
 }
 
 export interface AccountQuotaStatus {
+  quotaKnown?: boolean;
   email: string;
   projectId?: string;
   status: "active" | "rate_limited";
@@ -610,7 +612,7 @@ export function getWeeklyResetSeconds(): number {
   return Math.max(0, Math.floor((target.getTime() - now.getTime()) / 1000));
 }
 
-export function getFleetQuotaSummary(accountsStatus?: AccountQuotaStatus[]): FleetQuotaSummary {
+export function getFleetQuotaSummary(accountsStatus?: AccountQuotaStatus[], options: { includeClaude?: boolean } = {}): FleetQuotaSummary {
   const accounts = accountsStatus || getAccountsStatus();
   const total = accounts.length || 1;
 
@@ -634,7 +636,7 @@ export function getFleetQuotaSummary(accountsStatus?: AccountQuotaStatus[]): Fle
     if (acc.status === "active") active++;
     else rateLimited++;
 
-    const cQ = acc.claudeQuota;
+    const cQ = options.includeClaude === false ? undefined : acc.claudeQuota;
     const gQ = acc.geminiQuota;
 
     let accMinReset = Infinity;
