@@ -110,7 +110,7 @@ export function syncFromSqlite(): void {
   const now = Date.now();
   if (now - lastSqliteSync < 15000) return;
   lastSqliteSync = now;
-  if (!existsSync(SQLITE_FILE)) return;
+  if (process.env.NODE_ENV === "test" || !existsSync(SQLITE_FILE)) return;
 
   try {
     const pyScript = `
@@ -390,26 +390,32 @@ export function getUsageStats(filter: StatsFilterOptions): StatsResponse {
 
   if (filter.range === "24h") {
     const startOfCurrentHour = Math.floor(now / 3600000) * 3600000;
+    const windowStart = startOfCurrentHour - 23 * 3600000;
+    const latSums = new Array(24).fill(0);
+
     for (let i = 23; i >= 0; i--) {
       const bucketStart = startOfCurrentHour - i * 3600000;
-      const bucketEnd = bucketStart + 3600000;
       const d = new Date(bucketStart);
       labels.push(`${String(d.getHours()).padStart(2, "0")}:00`);
+      requestsData.push(0);
+      tokensData.push(0);
+    }
 
-      let reqs = 0;
-      let toks = 0;
-      let latSum = 0;
-      for (const item of filtered) {
-        if (item.timestamp >= bucketStart && item.timestamp < bucketEnd) {
-          reqs += 1;
-          toks += item.totalTokens;
-          latSum += item.latencyMs;
+    for (const item of filtered) {
+      if (item.timestamp >= windowStart && item.timestamp < startOfCurrentHour + 3600000) {
+        const idx = Math.floor((item.timestamp - windowStart) / 3600000);
+        if (idx >= 0 && idx < 24) {
+          requestsData[idx] += 1;
+          tokensData[idx] += item.totalTokens;
+          latSums[idx] += item.latencyMs;
         }
       }
-      requestsData.push(reqs);
-      tokensData.push(toks);
-      latencyData.push(reqs > 0 ? Math.round(latSum / reqs) : null);
     }
+
+    for (let i = 0; i < 24; i++) {
+      latencyData.push(requestsData[i] > 0 ? Math.round(latSums[i] / requestsData[i]) : null);
+    }
+
     // Last pushed bucket is the current (in-progress) hour.
     const elapsedInHour = now - startOfCurrentHour;
     const lastHourIdx = requestsData.length - 1;
@@ -420,31 +426,42 @@ export function getUsageStats(filter: StatsFilterOptions): StatsResponse {
     if (filter.range === "7d") {
       days = 7;
     } else if (filter.range === "all") {
-      const earliestEntry = filtered.length > 0 ? Math.min(...filtered.map((e) => e.timestamp)) : now;
+      let earliestEntry = now;
+      for (const e of filtered) {
+        if (e.timestamp < earliestEntry) {
+          earliestEntry = e.timestamp;
+        }
+      }
       const daysSpan = Math.ceil((now - earliestEntry) / 86400000);
       days = Math.min(365, Math.max(7, daysSpan));
     }
     const startOfToday = new Date().setHours(0, 0, 0, 0);
+    const windowStart = startOfToday - (days - 1) * 86400000;
+    const latSums = new Array(days).fill(0);
+
     for (let i = days - 1; i >= 0; i--) {
       const bucketStart = startOfToday - i * 86400000;
-      const bucketEnd = bucketStart + 86400000;
       const d = new Date(bucketStart);
       labels.push(`${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}`);
+      requestsData.push(0);
+      tokensData.push(0);
+    }
 
-      let reqs = 0;
-      let toks = 0;
-      let latSum = 0;
-      for (const item of filtered) {
-        if (item.timestamp >= bucketStart && item.timestamp < bucketEnd) {
-          reqs += 1;
-          toks += item.totalTokens;
-          latSum += item.latencyMs;
+    for (const item of filtered) {
+      if (item.timestamp >= windowStart && item.timestamp < startOfToday + 86400000) {
+        const idx = Math.floor((item.timestamp - windowStart) / 86400000);
+        if (idx >= 0 && idx < days) {
+          requestsData[idx] += 1;
+          tokensData[idx] += item.totalTokens;
+          latSums[idx] += item.latencyMs;
         }
       }
-      requestsData.push(reqs);
-      tokensData.push(toks);
-      latencyData.push(reqs > 0 ? Math.round(latSum / reqs) : null);
     }
+
+    for (let i = 0; i < days; i++) {
+      latencyData.push(requestsData[i] > 0 ? Math.round(latSums[i] / requestsData[i]) : null);
+    }
+
     // Last pushed bucket is today, still in progress.
     const elapsedToday = now - startOfToday;
     const lastDayIdx = requestsData.length - 1;
@@ -466,8 +483,12 @@ export function getUsageStats(filter: StatsFilterOptions): StatsResponse {
   let geminiTokens7d = 0;
 
   let tokensAllTime = 0;
+  let earliestTimestamp = allEntries.length > 0 ? allEntries[0].timestamp : now;
 
   for (const item of allEntries) {
+    if (item.timestamp < earliestTimestamp) {
+      earliestTimestamp = item.timestamp;
+    }
     tokensAllTime += item.totalTokens;
     const m = (item.model || "").toLowerCase();
     const isClaude = m.includes("claude") || m.includes("sonnet") || m.includes("opus");
@@ -486,8 +507,6 @@ export function getUsageStats(filter: StatsFilterOptions): StatsResponse {
       if (isGemini) geminiTokens7d += item.totalTokens;
     }
   }
-
-  const earliestTimestamp = allEntries.length > 0 ? Math.min(...allEntries.map((e) => e.timestamp)) : now;
   const totalDaysSpan = Math.max(1, (now - earliestTimestamp) / (24 * 60 * 60 * 1000));
   const dailyAvg7d = Math.round(tokens7d / Math.min(7, totalDaysSpan));
   const claudeDailyAvg7d = Math.round(claudeTokens7d / Math.min(7, totalDaysSpan));

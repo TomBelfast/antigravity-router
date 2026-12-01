@@ -7,6 +7,8 @@ const tempDir = mkdtempSync('/tmp/ag-stats-test-');
 process.env.CONFIG_DIR = tempDir;
 process.env.USAGE_FILE = join(tempDir, 'usage.json');
 process.env.ACCOUNTS_FILE = join(tempDir, 'accounts.json');
+process.env.NODE_ENV = 'test';
+process.env.SQLITE_USAGE_FILE = join(tempDir, 'nonexistent.sqlite');
 
 const now = Date.now();
 const oneHourAgo = now - 3600 * 1000;
